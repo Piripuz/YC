@@ -250,14 +250,20 @@ def NSS_results_plotly(
     return fig
 
 
-def parameter_a_error_plotly(sweep_df, default_a=0.2):
+def parameter_a_error_plotly(
+    sweep_df,
+    default_a=0.2,
+    column="RMSE",
+    title="NSS calibration RMSE vs age factor a",
+    yaxis_title="RMSE",
+):
     fig = go.Figure(
         go.Scatter(
             x=sweep_df["a"],
-            y=sweep_df["RMSE"],
+            y=sweep_df[column],
             mode="lines+markers",
-            name="NSS RMSE",
-            hovertemplate="a: %{x:.3f}<br>RMSE: %{y:.6f}<extra></extra>",
+            name=column,
+            hovertemplate=f"a: %{{x:.3f}}<br>{column}: %{{y:.6f}}<extra></extra>",
         )
     )
     fig.add_vline(
@@ -268,9 +274,9 @@ def parameter_a_error_plotly(sweep_df, default_a=0.2):
         annotation_position="top right",
     )
     fig.update_layout(
-        title="NSS calibration RMSE vs age factor a",
+        title=title,
         xaxis_title="a",
-        yaxis_title="RMSE",
+        yaxis_title=yaxis_title,
         hovermode="closest",
         height=650,
         yaxis={"tickformat": ".4f"},

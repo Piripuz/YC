@@ -137,8 +137,30 @@ def calibrate_nss_curve(years):
 
 
 @st.cache_data(show_spinner=False)
-def parameter_a_rmse_sweep(df_grouping, latest_date, max_years, curve_name):
-    a_values = np.linspace(-0.5, 3.0, 30)
+def parameter_a_rmse_sweep(
+    df_grouping,
+    df_LR_POST,
+    latest_date,
+    max_years,
+    curve_name,
+    min_a,
+    max_a,
+    n_points,
+):
+    latest_date = pd.to_datetime(latest_date)
+    max_maturity_date = latest_date + pd.Timedelta(days=max_years * 365)
+    raw_maturities = pd.to_datetime(df_LR_POST["maturity_date2"])
+    raw_mask = (raw_maturities > latest_date) & (
+        raw_maturities <= max_maturity_date
+    )
+    raw_times = (
+        (raw_maturities[raw_mask] - latest_date) / pd.Timedelta(days=365)
+    ).to_numpy(dtype=float)
+    raw_rates = pd.to_numeric(
+        df_LR_POST.loc[raw_mask, "rate"], errors="coerce"
+    ).to_numpy(dtype=float)
+
+    a_values = np.linspace(float(min_a), float(max_a), int(n_points))
     rows = []
     for a in a_values:
         try:
@@ -163,17 +185,40 @@ def parameter_a_rmse_sweep(df_grouping, latest_date, max_years, curve_name):
 
 def validation_dashboard(df_grouping, df_LR_POST, latest_date, max_years, curve_name):
     st.subheader("Age-weight parameter a validation")
-    st.write("NSS calibration RMSE for a from -0.5 to 1.0 (step 0.025).")
-    if st.checkbox("Run RMSE sweep (61 NSS fits)"):
-        with st.spinner("Fitting NSS curve for each a value..."):
-            sweep_df = parameter_a_rmse_sweep(
-                df_grouping, latest_date, max_years, curve_name
-            )
-        st.plotly_chart(
-            YC_G.parameter_a_error_plotly(sweep_df),
-            use_container_width=True,
+    min_col, max_col, points_col = st.columns(3)
+    min_a = min_col.number_input(
+        "Minimum a", value=-0.5, step=0.025, format="%.3f"
+    )
+    max_a = max_col.number_input(
+        "Maximum a", value=3.0, step=0.025, format="%.3f"
+    )
+    n_points = points_col.number_input(
+        "Number of points", value=30, min_value=2, step=1
+    )
+    if min_a >= max_a:
+        st.warning("Minimum a must be less than maximum a.")
+    else:
+        st.write(
+            f"NSS calibration RMSE for {int(n_points)} values of a "
+            f"from {min_a:g} to {max_a:g}."
         )
-        st.dataframe(sweep_df, use_container_width=True)
+        if st.checkbox(f"Run RMSE sweep ({int(n_points)} NSS fits)"):
+            with st.spinner("Fitting NSS curve for each a value..."):
+                sweep_df = parameter_a_rmse_sweep(
+                    df_grouping,
+                    df_LR_POST,
+                    latest_date,
+                    max_years,
+                    curve_name,
+                    float(min_a),
+                    float(max_a),
+                    int(n_points),
+                )
+            st.plotly_chart(
+                YC_G.parameter_a_error_plotly(sweep_df),
+                use_container_width=True,
+            )
+            st.dataframe(sweep_df, use_container_width=True)
 
     st.divider()
     st.subheader("Same-maturity yield trend")
