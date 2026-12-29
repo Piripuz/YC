@@ -177,16 +177,24 @@ def validation_dashboard(df_grouping, df_LR_POST, latest_date, max_years, curve_
 
     st.divider()
     st.subheader("Same-maturity yield trend")
-    maturity_dates = sorted(
-        pd.to_datetime(df_LR_POST["maturity_date2"]).dropna().unique()
+    maturity_counts = (
+        pd.to_datetime(df_LR_POST["maturity_date2"])
+        .dropna()
+        .value_counts()
+        .sort_index()
     )
-    if not maturity_dates:
+    if maturity_counts.empty:
         st.info("No maturity dates available.")
         return
+    def maturity_label(value):
+        count = int(maturity_counts[value])
+        unit = "point" if count == 1 else "points"
+        return f"{pd.Timestamp(value):%Y-%m-%d} — {count} {unit}"
+
     selected_maturity = st.selectbox(
         "Maturity date",
-        maturity_dates,
-        format_func=lambda value: pd.Timestamp(value).strftime("%Y-%m-%d"),
+        maturity_counts.index,
+        format_func=maturity_label,
     )
     selected_maturity = pd.Timestamp(selected_maturity)
     maturity_data = df_LR_POST[
