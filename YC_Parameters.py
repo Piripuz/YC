@@ -1,38 +1,21 @@
-# External Libraries 
-from pyinstrument import Profiler
 import numpy as np
 import pandas as pd
-from pandas.tseries.offsets import Day
-import scipy
-from scipy import stats
-from scipy import optimize
 import scipy.optimize as sco
-import PyCurve as pc
-from PyCurve.curve import Curve
-from PyCurve.nelson_siegel import NelsonSiegel
 from PyCurve.svensson_nelson_siegel import NelsonSiegelAugmented
-from datetime import date
-import statsmodels.api as sm
-import seaborn as sns
-import plotly.express as px
-import plotly.graph_objects as go
-import matplotlib.pyplot as plt
+
 
 def days_input():
-    #How far back from last trade do you want data size (days):',
-    #min_value = 1,
-    param_day = 360
-    return param_day
+    # How far back from the last trade to pull data (days).
+    return 360
 
 
 def long_curve_days_input():
     return 15 * 365
 
+
 def trade_date_input():
-    #'How far back from last trade date do you want the bond date (days):',
-    #min_value = -1,
-    param_tradeDay = 10
-    return param_tradeDay
+    # How far back from the last trade date to place the bond date (days).
+    return 10
 
 #Weighted Rate
 def aggregate(g):
@@ -60,12 +43,11 @@ def aggregate_group(g):
 
 
 #Age of transaction in days
-def age_factor(age):
-    a = 0.2
+def age_factor(age, a=0.2):
     return 100 * np.exp(-a * age / 100)
 
 #Age Weight 
-def age_weighting(g):
+def age_weighting(g, a=0.2):
     # Notes:
     # The age factor gradually reduces the influence of older trade dates.
     # This prevents a stale observation from having the same influence as a
@@ -73,24 +55,13 @@ def age_weighting(g):
     rates = pd.to_numeric(g["weighted_rate"], errors="coerce")
     notional = pd.to_numeric(g["notional"], errors="coerce")
     days_passed = pd.to_numeric(g["days_passed"], errors="coerce")
-    weights = age_factor(days_passed) * notional
+    weights = age_factor(days_passed, a) * notional
     valid = rates.notna() & weights.notna() & (weights >= 0)
     rates = rates[valid]
     weights = weights[valid]
     if rates.empty or weights.sum() <= 0:
         raise ValueError("Cannot calculate age-weighted rate with empty or zero weights.")
     return np.average(rates, weights=weights)
-
-def yrs_to_maturity(self):
-    df = self[['rate', 'maturity_date']].copy()
-    df['maturity_date'] = np.round((self.maturity_date - pd.to_datetime("now"))/np.timedelta64(365, "D"), 4)
-    df = df.sort_values(by='maturity_date', ascending=True)
-    df.reset_index(drop=True, inplace=True)
-    return df
-
-#Maturity log    
-def log_reg(self):
-    return np.log(self.maturity_date)
 
 def NSS_variables():
     return NelsonSiegelAugmented(0.01,0.01,0.01,0.01,1.0,1.0)
@@ -104,10 +75,8 @@ def calibrate_safe(self, curve) -> sco.OptimizeResult:
     x0 = np.array([1, 0, 0, 0, 1, 1])
     boundaries = ((1e-6, np.inf), (-30, 30), (-30, 30), (-30, 30), (1e-6, 30), (1e-6, 30))
     calibration_result = sco.minimize(self._calibration_func, x0, method='L-BFGS-B', args=curve, bounds=boundaries)
-    i = 0
-    for attr in self.attr_list:
-        self.set_attr(attr, calibration_result.x[i])
-        i += 1
+    for attr, value in zip(self.attr_list, calibration_result.x):
+        self.set_attr(attr, value)
     return calibration_result
 
 

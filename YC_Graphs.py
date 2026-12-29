@@ -1,40 +1,12 @@
-# External Libraries 
-from pyinstrument import Profiler
 import numpy as np
-import pandas as pd
-from pandas.tseries.offsets import Day
-import scipy
-from scipy import stats
-from scipy import optimize
-import scipy.optimize as sco
-import PyCurve as pc
-from PyCurve.curve import Curve
-from PyCurve.nelson_siegel import NelsonSiegel
-from PyCurve.svensson_nelson_siegel import NelsonSiegelAugmented
-from datetime import date
-import statsmodels.api as sm
-import seaborn as sns
-import plotly.express as px
 import plotly.graph_objects as go
 from plotly.subplots import make_subplots
-import matplotlib.pyplot as plt
-from matplotlib.ticker import StrMethodFormatter
+
 
 def new_times(max_years=1):
     max_years = float(max_years)
     regular_times = np.arange(0.1, max_years, 0.1)
     return np.concatenate(([0.01], regular_times, [max_years]))
-
-#Simple Curve time/rate
-def plot_curve_safe(self):
-    fig, ax = plt.subplots(1)
-    fig.suptitle("Yield Curve Term Structure")
-    ax.set_xlabel('Time, t')
-    ax.set_ylabel('Simulated Asset Price')
-    ax.yaxis.set_major_formatter(StrMethodFormatter('{x:.2f}%'))
-    ax.plot(self.get_time, self.get_rate)
-    return fig
-
 
 def plot_curve_plotly(curve, title="Yield Curve Term Structure"):
     return go.Figure(
@@ -53,48 +25,6 @@ def plot_curve_plotly(curve, title="Yield Curve Term Structure"):
         hovermode="closest",
         height=650,
     )
-
-#Long Term Rate/Time Decay/Hump1/Humpe2/NSS Curve graphs
-def plot_model_params_safe(self, curve: Curve, max_years=None) -> None:
-    curve_times = np.asarray(curve.get_time, dtype=float)
-    valid_times = curve_times[np.isfinite(curve_times)]
-    observed_max = float(valid_times.max()) if valid_times.size else 1.0
-    max_time = max(1.0, observed_max, float(max_years or 0.0))
-    t = np.linspace(0.0, max_time, 1000)
-    b0 = np.ones(1000) * self.beta0
-    fig = plt.figure(figsize=(12.5, 8))
-    fig.suptitle("Nelson Siegel Svensson Parameters")
-    #fig.canvas.set_window_title('Nelson Siegel Svensson Parameters')
-    ax1 = fig.add_subplot(212)
-    #ax1.plot(t, self.d_rate(t))
-    #ax1.scatter(t, curve.get_rate)
-    
-    ax1.plot(t, self.d_rate(t), c="seagreen", label="Calibrated")
-    ax1.scatter(curve.get_time, curve.get_rate, label="Observed")
-    plt.legend()
-    #plt.show()
-    
-    #ax1.plot(t, curve.get_rate, c="chocolate", label="Observed")
-    ax1.set_xlabel('t, years')
-    ax1.set_ylabel('Yield')
-    ax1.yaxis.set_major_formatter(StrMethodFormatter('{x:.2f}%'))
-    ax1.set_title('Nelson Siegel Svensson Model')
-    
-    ax2 = fig.add_subplot(241)
-    ax2.plot(t, b0)
-    ax2.set_ylabel('Yield')
-    ax2.set_title('Long Term Rate')
-    ax3 = fig.add_subplot(242)
-    ax3.plot(t, self._time_decay(t))
-    ax3.set_title('Time Decay Part')
-    ax4 = fig.add_subplot(243)
-    ax4.plot(t, self._hump(t))
-    ax4.set_title('Hump Part')
-    ax5 = fig.add_subplot(244)
-    ax5.plot(t, self._second_hump(t))
-    ax5.set_title('Second Hump Part')
-    return fig
-
 
 def plot_model_params_plotly(model, curve, max_years=None):
     # Notes:
@@ -184,107 +114,6 @@ def plot_model_params_plotly(model, curve, max_years=None):
     fig.update_yaxes(tickformat=".2f", ticksuffix="%")
     return fig
 
-#Regression Graph with +/- STD lines
-def regression_curve(self):
-    fig, ax = plt.subplots(figsize=(10, 5))
-    #fig.suptitle("Raw Data Regression Curve")
-    ax.set_title("Raw Data Regression Curve")
-    ax.set_xlabel("Years to Maturity")
-    ax.set_ylabel("Rate")
-    ax.yaxis.set_major_formatter(StrMethodFormatter('{x:.2f}%'))
-
-    # Actual observed rates
-    ax.scatter(
-        self["maturity_date"],
-        self["rate"],
-        s=10,
-        label="Observed Rates"
-    )
-
-    # Estimated curve (LINEST, Nelson-Siegel, etc.)
-    ax.plot(
-        self["maturity_date"],
-        self["estimated"],
-        c="seagreen",
-        linewidth=2,
-        label="Estimated Curve"
-    )
-    
-    # Estimated curve (LINEST, Nelson-Siegel, etc.)
-    ax.plot(
-        self["maturity_date"],
-        self["std_pos"],
-        linestyle='dashed',
-        c="gray",
-        linewidth=2,
-        label="+ Standard Error of Regression"
-    )
-
-    # Estimated curve (LINEST, Nelson-Siegel, etc.)
-    ax.plot(
-        self["maturity_date"],
-        self["std_neg"],
-        linestyle='dashed',
-        c="orange",
-        linewidth=2,
-        label="- Standard Error of Regression"
-    )
-    
-    ax.legend()
-    ax.grid(True, alpha=0.3)
-    return fig
-    
-#Regression Graph with +/- STD lines and removed outliers
-def new_regression_curve(self, mod_curve):
-    fig, ax = plt.subplots(figsize=(10,5))
-    #fig.suptitle("Data Ex-Outliers")
-    ax.set_title("Data Ex-Outliers")
-    ax.set_xlabel("Years to Maturity")
-    ax.set_ylabel("Rate")
-    ax.yaxis.set_major_formatter(StrMethodFormatter('{x:.2f}%'))
-
-    # Actual observed rates
-    ax.scatter(
-        mod_curve["maturity_date"],
-        mod_curve["rate"],
-        s=10,
-        label="Observed Rates"
-    )
-
-    # Estimated curve (LINEST, Nelson-Siegel, etc.)
-    ax.plot(
-        self["maturity_date"],
-        self["estimated"],
-        c="seagreen",
-        linewidth=2,
-        label="Estimated Curve"
-    )
-    
-    # Estimated curve (LINEST, Nelson-Siegel, etc.)
-    ax.plot(
-        self["maturity_date"],
-        self["std_pos"],
-        linestyle='dashed',
-        c="gray",
-        linewidth=2,
-        label="+ Standard Error of Regression"
-    )
-
-    # Estimated curve (LINEST, Nelson-Siegel, etc.)
-    ax.plot(
-        self["maturity_date"],
-        self["std_neg"],
-        linestyle='dashed',
-        c="orange",
-        linewidth=2,
-        label="- Standard Error of Regression"
-    )
-    
-    ax.legend()
-    ax.grid(True, alpha=0.3)
-    return fig
-
-
 def regression_curve_plotly(data):
     # Notes:
     # Hovering an observed point shows its rate, trade date, maturity date,
@@ -353,17 +182,6 @@ def new_regression_curve_plotly(data, filtered_data):
     fig.data[0].name = "Observed Rates (Inliers)"
     fig.update_layout(title="Data Ex-Outliers")
     return fig
-def NSS_results(result_df):
-    figZ, cx = plt.subplots(1)
-    figZ.suptitle("Test Structure")
-    cx.set_title("NSS Yield Curve")
-    cx.set_xlabel('Time')
-    cx.set_ylabel('Yield')
-    cx.yaxis.set_major_formatter(StrMethodFormatter('{x:.2f}%'))
-    cx.scatter(result_df["Time(Years)"], result_df["Rate"])
-    #cx.plot(result_df["Time(Years)"], result_df["Rate"], c="seagreen")
-    cx.plot(result_df["Time(Years)"], result_df["Rate"])
-    return figZ
 
 
 def NSS_results_plotly(
@@ -432,46 +250,62 @@ def NSS_results_plotly(
     return fig
 
 
-def comparison_and_bps(Date1,df_table_result):
-
-    ### Modify dates from obj -> str.
-    date1 =(pd.to_datetime(Date1).date()).strftime('%Y-%m-%d')
-    curve1 = df_table_result.loc[date1]
-    maturities = df_table_result.columns.astype(float)
-
-    ### Calculate Change in Yield
-    yield_change =  curve1
-
-    ### Create stacked subplot figure
-    fig = make_subplots(
-        rows=2,
-        cols=1,
-        shared_xaxes=True,
-        vertical_spacing=0.08,
-        row_heights=[0.7, 0.3],
-        subplot_titles=("Yield Curves", "Yield Change")
-    )
-
-    ### Yield curve 1
-    fig.add_trace(
+def parameter_a_error_plotly(sweep_df, default_a=0.2):
+    fig = go.Figure(
         go.Scatter(
-            x=maturities,
-            y=curve1,
+            x=sweep_df["a"],
+            y=sweep_df["RMSE"],
             mode="lines+markers",
-            name=f"Curve {date1}"
-            #name=f"Curve {Date1}"
-        ),
-        row=1,
-        col=1
+            name="NSS RMSE",
+            hovertemplate="a: %{x:.3f}<br>RMSE: %{y:.6f}<extra></extra>",
+        )
     )
-
-
-    # Axis labels
-    fig.update_yaxes(title_text="Yield", row=1, col=1)
-    fig.update_yaxes(title_text="Change in Yield (bps)", row=2, col=1)
-    fig.update_xaxes(title_text="Time (Years)", row=2, col=1)
+    fig.add_vline(
+        x=default_a,
+        line_dash="dash",
+        line_color="gray",
+        annotation_text=f"default a={default_a}",
+        annotation_position="top right",
+    )
     fig.update_layout(
-        title="Yield Curve Comparison",
-        height=700
+        title="NSS calibration RMSE vs age factor a",
+        xaxis_title="a",
+        yaxis_title="RMSE",
+        hovermode="closest",
+        height=650,
+        yaxis={"tickformat": ".4f"},
+    )
+    return fig
+
+
+def maturity_trend_plotly(data, maturity_date):
+    fig = go.Figure(
+        go.Scatter(
+            x=data["trade_date"],
+            y=data["rate"],
+            mode="markers",
+            marker={
+                "size": 9,
+                "color": data["notional"],
+                "colorscale": "Viridis",
+                "showscale": True,
+                "colorbar": {"title": "Notional"},
+            },
+            customdata=data[["days_passed", "notional"]].to_numpy(),
+            hovertemplate=(
+                "Trade date: %{x|%Y-%m-%d}<br>"
+                "Rate: %{y:.4f}%<br>"
+                "Days passed: %{customdata[0]}<br>"
+                "Notional: %{customdata[1]:,.2f}<extra></extra>"
+            ),
+        )
+    )
+    fig.update_layout(
+        title=f"Yields for maturity {maturity_date:%Y-%m-%d}",
+        xaxis_title="Trade date",
+        yaxis_title="Yield",
+        hovermode="closest",
+        height=650,
+        yaxis={"tickformat": ".2f", "ticksuffix": "%"},
     )
     return fig
