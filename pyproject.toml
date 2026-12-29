@@ -1,0 +1,18 @@
+[project]
+name = "yc"
+version = "0.1.0"
+requires-python = ">=3.15"
+dependencies = [
+    "matplotlib>=3.11.2",
+    "numpy>=2.5.5",
+    "openpyxl>=3.1.5",
+    "pandas>=3.1.2",
+    "plotly>=7.3.0",
+    "pycurve>=0.1.4",
+    "pyinstrument>=5.1.4",
+    "scipy>=1.18.1",
+    "seaborn>=0.13.2",
+    "statsmodels>=0.15.0",
+    "streamlit>=1.69.0",
+    "xlsxwriter>=3.3.7",
+]
