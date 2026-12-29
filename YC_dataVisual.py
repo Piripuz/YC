@@ -138,7 +138,7 @@ def calibrate_nss_curve(years):
 
 @st.cache_data(show_spinner=False)
 def parameter_a_rmse_sweep(df_grouping, latest_date, max_years, curve_name):
-    a_values = np.arange(-0.5, 1.0 + 0.025 / 2, 0.025)
+    a_values = np.linspace(-0.5, 3.0, 30)
     rows = []
     for a in a_values:
         try:
